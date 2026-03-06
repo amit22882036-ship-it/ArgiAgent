@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+langchain
+langchain-openai
+langchain-community
+langchain-classic
+langchain-pinecone
+langchain-text-splitters
+fastembed
+pinecone
+supabase
+PyMuPDF
+pandas
+pydantic
+python-dotenv

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Agri-Advisor Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #2e7d32; --sidebar-bg: #1f2937; --bg: #f3f4f6; --border: #e5e7eb; --danger: #ef4444; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; margin: 0; display: flex; height: 100vh; background-color: var(--bg); direction: rtl; }
+
+        /* Login */
+        #login-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+        .login-card { background: white; padding: 40px; border-radius: 12px; text-align: center; width: 320px; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: var(--sidebar-bg); color: white; display: flex; flex-direction: column; padding: 16px; border-left: 1px solid #374151; flex-shrink: 0; }
+        .new-chat-btn { background: var(--primary); color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: 600; margin-bottom: 16px; font-family: inherit; transition: 0.2s; width: 100%; }
+        .new-chat-btn:hover { filter: brightness(1.1); }
+        .logout-btn { background: rgba(239,68,68,0.1); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); padding: 9px; border-radius: 6px; cursor: pointer; font-weight: 600; font-family: inherit; transition: 0.2s; margin-top: 12px; width: 100%; }
+        .logout-btn:hover { background: var(--danger); color: white; }
+        .arch-btn { background: rgba(255,255,255,0.07); color: #d1d5db; border: 1px solid rgba(255,255,255,0.15); padding: 9px; border-radius: 6px; cursor: pointer; font-weight: 600; font-family: inherit; transition: 0.2s; margin-top: 8px; width: 100%; }
+        .arch-btn:hover { background: rgba(255,255,255,0.14); color: white; }
+
+        /* Architecture modal */
+        #arch-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 2000; align-items: center; justify-content: center; }
+        #arch-modal.open { display: flex; }
+        #arch-modal .arch-box { background: white; border-radius: 12px; padding: 16px; max-width: 90vw; max-height: 90vh; overflow: auto; position: relative; }
+        #arch-modal .arch-close { position: absolute; top: 10px; left: 10px; background: #374151; color: white; border: none; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-size: 0.85rem; font-family: inherit; }
+        #arch-modal img { display: block; max-width: 100%; height: auto; }
+        .chat-list { flex-grow: 1; overflow-y: auto; }
+        .chat-item-container { display: flex; justify-content: space-between; align-items: center; padding: 9px; margin-bottom: 4px; border-radius: 4px; cursor: pointer; background: rgba(255,255,255,0.05); font-size: 0.82rem; transition: 0.2s; }
+        .chat-item-container:hover { background: rgba(255,255,255,0.1); }
+        .chat-item-container.active { background: #374151; border-right: 3px solid #4caf50; }
+
+        /* Main */
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; min-width: 0; }
+        header { text-align: center; background: white; padding: 10px; border-bottom: 1px solid var(--border); }
+        .settings-bar { padding: 8px 16px; background: #fff; border-bottom: 1px solid var(--border); display: flex; justify-content: center; gap: 16px; align-items: center; flex-wrap: wrap; }
+        .settings-input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; }
+
+        /* Chat window */
+        #chat-window { flex-grow: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+        .message { max-width: 78%; padding: 12px 16px; border-radius: 12px; line-height: 1.55; font-size: 0.93rem; }
+        .message.user { align-self: flex-start; background: var(--primary); color: white; }
+        .message.bot  { align-self: flex-end; background: white; border: 1px solid var(--border); }
+
+        /* Steps trace */
+        .steps-toggle { margin-top: 10px; font-size: 0.78rem; color: #6b7280; cursor: pointer; user-select: none; display: flex; align-items: center; gap: 4px; }
+        .steps-toggle:hover { color: var(--primary); }
+        .steps-panel { display: none; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+        .steps-panel.open { display: block; }
+        .step-card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 8px; overflow: hidden; font-size: 0.78rem; }
+        .step-header { background: #374151; color: white; padding: 5px 10px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .step-module-badge { background: #4caf50; border-radius: 4px; padding: 1px 6px; font-size: 0.72rem; }
+        .step-section { padding: 6px 10px; }
+        .step-section strong { color: #374151; display: block; margin-bottom: 2px; }
+        .step-section pre { background: #f3f4f6; border-radius: 4px; padding: 6px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; margin: 0; color: #1f2937; font-size: 0.74rem; }
+
+        /* Thinking indicator */
+        .thinking { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #10b981; font-weight: 600; padding: 10px 14px; background: white; border: 1px solid var(--border); border-radius: 12px; align-self: flex-end; }
+        .pulse-dot { width: 7px; height: 7px; background: #10b981; border-radius: 50%; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:.3} 50%{opacity:1} }
+
+        /* Input area */
+        .input-area { padding: 12px; background: white; border-top: 1px solid var(--border); display: flex; gap: 8px; }
+        textarea { flex-grow: 1; border: 1px solid var(--border); border-radius: 8px; padding: 10px; resize: none; height: 46px; font-family: inherit; text-align: right; font-size: 0.93rem; }
+        .run-btn { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-family: inherit; transition: 0.2s; white-space: nowrap; }
+        .run-btn:hover { filter: brightness(1.1); }
+        .run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div id="login-overlay">
+    <div class="login-card">
+        <h2 style="color:var(--primary);">🌱 Agri-Advisor Pro</h2>
+        <input type="text" id="username-input" class="settings-input"
+               style="width:80%;margin-bottom:15px;text-align:center;" placeholder="שם משתמש"
+               onkeydown="if(event.key==='Enter') login()">
+        <button onclick="login()" class="new-chat-btn" style="margin-bottom:0;">הכנס</button>
+    </div>
+</div>
+
+<div class="sidebar">
+    <button class="new-chat-btn" onclick="createNewChat()">+ שיחה חדשה</button>
+    <div class="chat-list" id="chat-list"></div>
+    <div id="user-display" style="font-size:0.82rem;opacity:0.7;text-align:center;margin-top:8px;"></div>
+    <button class="arch-btn" onclick="showArchitecture()">🏗️ ארכיטקטורה</button>
+    <button class="logout-btn" onclick="logout()">🚪 התנתק</button>
+</div>
+
+<!-- Architecture modal -->
+<div id="arch-modal" onclick="closeArchModal(event)">
+    <div class="arch-box">
+        <button class="arch-close" onclick="document.getElementById('arch-modal').classList.remove('open')">✕ סגור</button>
+        <img id="arch-img" src="" alt="System Architecture">
+    </div>
+</div>
+
+<div class="main-content">
+    <header><h2 id="main-title" style="margin:0;color:var(--primary);">Israel Agri-Advisor 🌾</h2></header>
+
+    <div class="settings-bar">
+        <label>📍 מיקום:</label>
+        <select id="city-input" class="settings-input">
+            <option value="">בחר עיר...</option>
+            <option value="ariel">אריאל</option>
+            <option value="ashdod">אשדוד</option>
+            <option value="ashkelon">אשקלון</option>
+            <option value="avne eitan">אבני איתן</option>
+            <option value="beer sheva">באר שבע</option>
+            <option value="eilat">אילת</option>
+            <option value="hadera">חדרה</option>
+            <option value="haifa bate zakuk">חיפה בתי זיקוק</option>
+            <option value="haifa technion">חיפה טכניון</option>
+            <option value="jerusalem center">ירושלים מרכז</option>
+            <option value="lev kineret">לב כינרת</option>
+            <option value="maale gilboa">מעלה גלבוע</option>
+            <option value="nitzan">ניצן</option>
+            <option value="tlv beach">חוף תל אביב</option>
+            <option value="yotvata">יוטבתה</option>
+            <option value="zichron yaakov">זכרון יעקב</option>
+        </select>
+        <label>📅 תאריך:</label>
+        <input type="date" id="target-date" class="settings-input" min="2025-01-01" max="2025-12-31">
+    </div>
+
+    <div id="chat-window"></div>
+
+    <div class="input-area">
+        <textarea id="query" placeholder="שאל שאלה חקלאית..."></textarea>
+        <button class="run-btn" id="run-btn" onclick="runAgent()">הרץ סוכן ▶</button>
+    </div>
+</div>
+
+<script>
+let currentUser = "";
+let currentChatId = "";
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+function login() {
+    currentUser = document.getElementById('username-input').value.trim();
+    if (!currentUser) return;
+    document.getElementById('login-overlay').style.display = 'none';
+    document.getElementById('user-display').innerText = `מחובר: ${currentUser}`;
+    showWelcome();
+    loadUserChats(true);  // auto-load most recent chat on login
+}
+
+function logout() {
+    currentUser = ""; currentChatId = "";
+    document.getElementById('username-input').value = "";
+    document.getElementById('user-display').innerText = "";
+    document.getElementById('chat-list').innerHTML = "";
+    document.getElementById('chat-window').innerHTML = "";
+    document.getElementById('login-overlay').style.display = 'flex';
+}
+
+// ── Chat management ────────────────────────────────────────────────────────
+function showWelcome() {
+    currentChatId = "";
+    document.getElementById('chat-window').innerHTML =
+        `<div class="message bot">👋 שלום <b>${currentUser}</b>! בחר מיקום ותאריך, ולחץ <b>"הרץ סוכן"</b> לקבלת ייעוץ חקלאי.</div>`;
+}
+
+async function loadUserChats(autoLoadFirst = false) {
+    if (!currentUser) return;
+    const res   = await fetch(`/api/my-chats/${currentUser}`);
+    const chats = await res.json();
+    const list  = document.getElementById('chat-list');
+    list.innerHTML = "";
+    chats.forEach(chat => {
+        const div = document.createElement('div');
+        div.className = `chat-item-container ${chat.chat_id === currentChatId ? 'active' : ''}`;
+        // click anywhere on the row (except the delete button) loads the chat
+        div.onclick = () => loadChatHistory(chat.chat_id, chat.title);
+        div.innerHTML = `
+            <span style="flex-grow:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                ${chat.title}
+            </span>
+            <span style="color:var(--danger);margin-right:6px;flex-shrink:0;"
+                  onclick="event.stopPropagation(); deleteChat('${chat.chat_id}')">🗑️</span>`;
+        list.appendChild(div);
+    });
+    // On login, auto-load the most recent chat so history is immediately visible
+    if (autoLoadFirst && chats.length > 0 && !currentChatId) {
+        const latest = chats[chats.length - 1];
+        loadChatHistory(latest.chat_id, latest.title);
+    }
+}
+
+async function loadChatHistory(chatId, title) {
+    currentChatId = chatId;
+    const parts = title.split(' | ');
+    if (parts.length >= 3) {
+        document.getElementById('city-input').value  = parts[1];
+        document.getElementById('target-date').value = parts[2];
+    }
+    try {
+        const res  = await fetch(`/api/chat-history/${chatId}`);
+        const hist = await res.json();
+        const win  = document.getElementById('chat-window');
+        win.innerHTML = "";
+        hist.forEach(msg => appendMsg(msg.content, msg.role === 'user' ? 'user' : 'bot'));
+    } catch (e) {
+        console.error('Failed to load chat history:', e);
+    }
+    loadUserChats();
+}
+
+function createNewChat() { showWelcome(); loadUserChats(); }
+
+async function deleteChat(id) {
+    if (!confirm("למחוק את השיחה?")) return;
+    await fetch(`/api/delete-chat/${id}`, { method: 'DELETE' });
+    if (currentChatId === id) showWelcome();
+    loadUserChats();
+}
+
+// ── Main agent call ────────────────────────────────────────────────────────
+async function runAgent() {
+    const query = document.getElementById('query').value.trim();
+    const city  = document.getElementById('city-input').value;
+    const date  = document.getElementById('target-date').value;
+
+    if (!query) return;
+    if (!city || !date) { appendMsg("⚠️ אנא בחר מיקום ותאריך קודם!", 'bot'); return; }
+    if (!currentChatId) currentChatId = "chat_" + Date.now();
+
+    appendMsg(query, 'user');
+    document.getElementById('query').value = "";
+
+    // Show thinking indicator
+    const win = document.getElementById('chat-window');
+    const thinkDiv = document.createElement('div');
+    thinkDiv.className = 'thinking';
+    thinkDiv.innerHTML = '<div class="pulse-dot"></div><span>הסוכן חושב...</span>';
+    win.appendChild(thinkDiv);
+    win.scrollTop = win.scrollHeight;
+
+    const btn = document.getElementById('run-btn');
+    btn.disabled = true;
+
+    try {
+        const res = await fetch('/api/execute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                prompt:    query,
+                user_name: currentUser,
+                chat_id:   currentChatId,
+                city:      city,
+                date:      date
+            })
+        });
+
+        const data = await res.json();
+        thinkDiv.remove();
+
+        if (data.status === 'error') {
+            appendMsg(`❌ שגיאה: ${data.error}`, 'bot');
+        } else {
+            appendMsgWithSteps(data.response, data.steps);
+        }
+
+        loadUserChats();
+    } catch (e) {
+        thinkDiv.remove();
+        appendMsg("❌ שגיאת תקשורת עם השרת.", 'bot');
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// ── DOM helpers ────────────────────────────────────────────────────────────
+function appendMsg(content, role) {
+    const win = document.getElementById('chat-window');
+    const div = document.createElement('div');
+    div.className = `message ${role}`;
+    div.innerHTML = DOMPurify.sanitize(marked.parse(content));
+    win.appendChild(div);
+    win.scrollTop = win.scrollHeight;
+}
+
+function appendMsgWithSteps(content, steps) {
+    const win = document.getElementById('chat-window');
+    const wrapper = document.createElement('div');
+    wrapper.className = 'message bot';
+
+    // Response text
+    const responseDiv = document.createElement('div');
+    responseDiv.innerHTML = DOMPurify.sanitize(marked.parse(content));
+    wrapper.appendChild(responseDiv);
+
+    // Steps toggle
+    if (steps && steps.length > 0) {
+        const toggle = document.createElement('div');
+        toggle.className = 'steps-toggle';
+        toggle.innerHTML = `▶ פירוט שלבי הסוכן (${steps.length} שלבים)`;
+
+        const panel = document.createElement('div');
+        panel.className = 'steps-panel';
+        panel.innerHTML = buildStepsHTML(steps);
+
+        toggle.onclick = () => {
+            const open = panel.classList.toggle('open');
+            toggle.innerHTML = `${open ? '▼' : '▶'} פירוט שלבי הסוכן (${steps.length} שלבים)`;
+        };
+
+        wrapper.appendChild(toggle);
+        wrapper.appendChild(panel);
+    }
+
+    win.appendChild(wrapper);
+    win.scrollTop = win.scrollHeight;
+}
+
+function buildStepsHTML(steps) {
+    const moduleColors = {
+        'AgentLLM':         '#6d28d9',
+        'WeatherTool':      '#d97706',
+        'AgriKnowledgeBase':'#0891b2'
+    };
+    return steps.map((step, i) => {
+        const color = moduleColors[step.module] || '#374151';
+        const promptStr  = JSON.stringify(step.prompt,  null, 2);
+        const responseStr = JSON.stringify(step.response, null, 2);
+        return `
+        <div class="step-card">
+            <div class="step-header" style="background:${color}">
+                <span>שלב ${i + 1}</span>
+                <span class="step-module-badge">${step.module}</span>
+            </div>
+            <div class="step-section">
+                <strong>Prompt</strong>
+                <pre>${escapeHtml(promptStr)}</pre>
+            </div>
+            <div class="step-section">
+                <strong>Response</strong>
+                <pre>${escapeHtml(responseStr)}</pre>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Architecture modal ─────────────────────────────────────────────────────
+function showArchitecture() {
+    document.getElementById('arch-img').src = '/api/model_architecture';
+    document.getElementById('arch-modal').classList.add('open');
+}
+function closeArchModal(e) {
+    if (e.target === document.getElementById('arch-modal'))
+        document.getElementById('arch-modal').classList.remove('open');
+}
+
+// ── Keyboard shortcut ──────────────────────────────────────────────────────
+document.getElementById('query').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runAgent(); }
+});
+</script>
+</body>
+</html>
