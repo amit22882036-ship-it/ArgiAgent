@@ -146,25 +146,21 @@ def _init_services():
         _supabase = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY"))
 
         print("[Init] Loading LLM...")
-        # ----- תחילת השינוי -----
         llm = ChatOpenAI(
-            api_key=os.getenv("OPENAI_API_KEY"),
             model="gpt-4o-mini",
             temperature=1,
             streaming=True
         )
 
-        # Separate lightweight LLM for MultiQueryRetriever sub-query generation.
         retriever_llm = ChatOpenAI(
-            api_key=os.getenv("OPENAI_API_KEY"),
             model="gpt-4o-mini",
             temperature=1,
             streaming=False
         )
-        # ----- סוף השינוי -----
 
         print("[Init] Loading embeddings model...")
-        embeddings = FastEmbedEmbeddings(model_name="BAAI/bge-small-en-v1.5")
+        # שינוי משמעותי: מודל שתומך בעברית!
+        embeddings = FastEmbedEmbeddings(model_name="intfloat/multilingual-e5-small")
 
         print("[Init] Connecting to Pinecone...")
         vectorstore = build_index(embeddings)
@@ -201,7 +197,7 @@ def _init_services():
     1. אם השאלה עוסקת בברכות, תודות או שיחה חברתית קצרה — ענה בנימוס קצר בעברית ללא שימוש בכלים. אם הנושא אינו קשור לחקלאות בשום אופן (למשל: בעלי חיים כחיות מחמד, בישול, פוליטיקה, טכנולוגיה) — ענה בנימוס שאינך יכול לסייע בנושא זה. במקרה של ספק — התייחס לשאלה כחקלאית ונסה לחפש במאגר הידע.
     2. בשאלות מקצועיות הקשורות למזג אוויר: חובה להשתמש בכלי 'weather_lookup'.
     3. ההקשר הנסתר שמועבר אליך מכיל את התאריך ("היום") והמיקום.
-    4. חובה להשתמש בכלי 'agri_knowledge_base' לכל שאלה חקלאית. בסס את תשובתך אך ורק על המידע שמוחזר מהכלי — אל תוסיף ידע כללי שאינו מהמקורות. אם הכלי מחזיר NO RESULTS, נסה בדיוק פעם אחת נוספת עם מילות מפתח שונות ורחבות יותר — לאחר הניסיון השני, ציין שלא נמצא מידע רלוונטי במאגר.
+    4. חובה להשתמש בכלי 'agri_knowledge_base' לכל שאלה חקלאית כדי לחפש מידע מקצועי ממוקד. נסה לבסס את תשובתך קודם כל על המידע המקצועי שמוחזר מהכלי. אם הכלי מחזיר NO RESULTS או שהמידע אינו עונה במדויק על השאלה, השתמש בידע הכללי והמקצועי העצום שלך כאגרונום מומחה כדי לתת מענה איכותי ומדויק למשתמש.
     5. ענה בעברית בלבד ובצורה מקצועית. התאם את רמת הפירוט ואורך התשובה לאופי השאלה — שאלה קצרה/כללית מקבלת תשובה תמציתית, שאלה טכנית ומפורטת מקבלת תשובה מעמיקה.
     6. כאשר אתה משתמש במונחים מקצועיים או ראשי תיבות (כגון GAP, ETc, VPD וכד'), הסבר אותם בקצרה בסוגריים בפעם הראשונה שהם מופיעים בתשובה. לדוגמה: "נהלי GAP (Good Agricultural Practices — נהלים חקלאיים טובים)".
     7. אם לא סופק מיקום בהקשר הנסתר, אל תניח מיקום ספציפי בתשובתך ואל תמליץ על פי אזור שאינו ידוע.
