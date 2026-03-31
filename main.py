@@ -159,8 +159,8 @@ def _init_services():
         )
 
         print("[Init] Loading embeddings model...")
-        # שינוי משמעותי: מודל שתומך בעברית!
-        embeddings = FastEmbedEmbeddings(model_name="intfloat/multilingual-e5-small")
+        # שינוי משמעותי: מודל שתומך בעברית, בגודל 384, ונתמך רשמית על ידי FastEmbed!
+        embeddings = FastEmbedEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 
         print("[Init] Connecting to Pinecone...")
         vectorstore = build_index(embeddings)
