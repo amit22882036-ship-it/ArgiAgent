@@ -146,24 +146,22 @@ def _init_services():
         _supabase = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY"))
 
         print("[Init] Loading LLM...")
+        # ----- תחילת השינוי -----
         llm = ChatOpenAI(
-            api_key=os.getenv("LLMOD_API_KEY"),
-            base_url=os.getenv("LLMOD_API_BASE", "https://api.llmod.ai/v1"),
-            model="RPRTHPB-gpt-5-mini",
+            api_key=os.getenv("OPENAI_API_KEY"),
+            model="gpt-4o-mini",
             temperature=1,
             streaming=True
         )
 
         # Separate lightweight LLM for MultiQueryRetriever sub-query generation.
-        # streaming=False → no overhead. temperature=1 required by this model endpoint.
-        # Swap model name here for a cheaper/smaller model if available on the endpoint.
         retriever_llm = ChatOpenAI(
-            api_key=os.getenv("LLMOD_API_KEY"),
-            base_url=os.getenv("LLMOD_API_BASE", "https://api.llmod.ai/v1"),
-            model="RPRTHPB-gpt-5-mini",
+            api_key=os.getenv("OPENAI_API_KEY"),
+            model="gpt-4o-mini",
             temperature=1,
             streaming=False
         )
+        # ----- סוף השינוי -----
 
         print("[Init] Loading embeddings model...")
         embeddings = FastEmbedEmbeddings(model_name="BAAI/bge-small-en-v1.5")
@@ -222,7 +220,6 @@ def _init_services():
 
     except Exception as e:
         print(f"[Init ERROR] Initialisation failed: {e}")
-
 
 # --- FastAPI lifespan: binds port immediately, init runs in background ---
 @asynccontextmanager
